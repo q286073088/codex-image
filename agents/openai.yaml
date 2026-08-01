@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codex Image 生图工作流"
+  short_description: "优化提示词并使用 GPT Image 2 生图"
+  default_prompt: "使用 $codex-image 优化提示词，并通过 GPT Image 2 生成或编辑图片。"
+
+repository: "https://github.com/q286073088/codex-image.git"

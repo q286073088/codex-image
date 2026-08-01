@@ -1,0 +1,7 @@
+.env
+.env.*
+*.swp
+__pycache__/
+*.py[cod]
+.DS_Store
+
