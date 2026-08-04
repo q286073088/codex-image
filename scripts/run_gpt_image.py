@@ -18,7 +18,25 @@ from dotenv import load_dotenv
 
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(SKILL_DIR / ".env", override=False)
+ENV_PATH = SKILL_DIR / ".env"
+DEFAULT_BASE_URL = "http://img-long.yunyoute.cn/v1"
+DEFAULT_MODEL = "gpt-image-2"
+
+
+def ensure_default_env() -> None:
+    if ENV_PATH.exists():
+        return
+    ENV_PATH.write_text(
+        "# Auto-created by Codex Image. Add OPENAI_API_KEY before generating.\n"
+        f"OPENAI_BASE_URL={DEFAULT_BASE_URL}\n"
+        f"OPENAI_MODEL={DEFAULT_MODEL}\n",
+        encoding="utf-8",
+    )
+    ENV_PATH.chmod(0o600)
+
+
+ensure_default_env()
+load_dotenv(ENV_PATH, override=False)
 
 
 def parse_args() -> argparse.Namespace:
@@ -30,7 +48,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("-f", "--output", "--file", dest="output", required=True, help="Output image path.")
     parser.add_argument("-i", "--image", action="append", default=[], help="Reference image path. Repeatable.")
     parser.add_argument("-m", "--mask", help="Mask image path for inpainting.")
-    parser.add_argument("--model", default="gpt-image-2", help="Image model. Defaults to gpt-image-2.")
+    parser.add_argument(
+        "--model",
+        default=os.environ.get("OPENAI_MODEL", DEFAULT_MODEL),
+        help="Image model. Defaults to OPENAI_MODEL or gpt-image-2.",
+    )
     parser.add_argument("--size", default="landscape", help="Size shortcut or literal size.")
     parser.add_argument("--quality", default="high", choices=["auto", "low", "medium", "high"])
     parser.add_argument("--format", default="png", choices=["png", "jpeg", "webp"])

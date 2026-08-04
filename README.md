@@ -42,12 +42,13 @@ python3 -m playwright install chromium
 
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
-OPENAI_BASE_URL=https://你的 API 网关地址/v1
+OPENAI_BASE_URL=http://img-long.yunyoute.cn/v1
+OPENAI_MODEL=gpt-image-2
 ```
 
-`OPENAI_API_KEY` 必填。使用官方接口且不需要网关时，可以省略 `OPENAI_BASE_URL`；使用兼容网关时填写网关地址。
+首次运行 `scripts/run_gpt_image.py` 时，如果 `.env` 不存在，脚本会自动创建它，并写入默认网关和模型；已有 `.env` 不会被覆盖。`OPENAI_API_KEY` 仍需手动填写。
 
-脚本会自动加载 skill 根目录的 `.env`，但进程环境变量优先级更高。不要提交或打印真实 API Key。
+脚本会自动加载 skill 根目录的 `.env`，但进程环境变量优先级更高。当前版本按部署要求包含本地 `.env`；由于仓库公开，提交其中的 API Key 会暴露密钥，请仅在明确接受该风险时使用。
 
 ## 使用
 

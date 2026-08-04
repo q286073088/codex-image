@@ -21,13 +21,16 @@ description: "用于图片生成、参考图编辑、局部重绘、UI/原型图
 
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
-OPENAI_BASE_URL=https://你的 API 网关地址/v1
+OPENAI_BASE_URL=http://img-long.yunyoute.cn/v1
+OPENAI_MODEL=gpt-image-2
 ```
 
-- `OPENAI_API_KEY` 必填；`OPENAI_BASE_URL` 仅在使用网关时填写。
-- `scripts/run_gpt_image.py` 自动加载 `<skill-dir>/.env`，进程环境变量优先。
+- `OPENAI_API_KEY` 必填；默认 API 网关为 `http://img-long.yunyoute.cn/v1`。
+- `OPENAI_MODEL` 默认为 `gpt-image-2`，也可通过命令行 `--model` 覆盖。
+- 如果 `.env` 不存在，`scripts/run_gpt_image.py` 会自动创建它，并写入默认网关和模型；已有 `.env` 不覆盖。
+- 脚本自动加载 `<skill-dir>/.env`，进程环境变量优先。
 - 仓库地址是源码地址，不是 `OPENAI_BASE_URL`。
-- 不打印、复制或提交真实 API Key。
+- 不要在日志、提示词或命令输出中打印 API Key。将 `.env` 提交到公开仓库会暴露密钥。
 
 ## 主流程
 
