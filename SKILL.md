@@ -1,6 +1,6 @@
 ---
 name: codex-image
-description: "用于图片生成、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的图片编辑。先把需求整理成生产提示词，再通过本地 API 使用 GPT Image 2 完成并交付可验证的图片结果。"
+description: "用于图片生成、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的图片编辑。先把需求整理成生产提示词，再通过本地 API 使用 GPT Image 2.6 系列模型（如 gpt-image-2.6-flare、gpt-image-2.6-sunburst）完成并交付可验证的图片结果。"
 ---
 
 # Codex Image
@@ -21,12 +21,14 @@ description: "用于图片生成、参考图编辑、局部重绘、UI/原型图
 
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
-OPENAI_BASE_URL=http://img-long.yunyoute.cn/v1
-OPENAI_MODEL=gpt-image-2
+OPENAI_BASE_URL=https://api.flystarai.com/v1
+OPENAI_MODEL=gpt-image-2.6-flare
+OPENAI_MODELS=gpt-image-2.6-flare,gpt-image-2.6-sunburst
 ```
 
-- `OPENAI_API_KEY` 必填；默认 API 网关为 `http://img-long.yunyoute.cn/v1`。
-- `OPENAI_MODEL` 默认为 `gpt-image-2`，也可通过命令行 `--model` 覆盖。
+- `OPENAI_API_KEY` 必填；默认 API 网关为 `https://api.flystarai.com/v1`。
+- 默认支持多个图片模型：`gpt-image-2.6-flare`（默认主模型）、`gpt-image-2.6-sunburst`。
+- 可通过 `OPENAI_MODEL` 或命令行 `--model` 指定单个模型，也可传逗号分隔的多模型（如 `--model gpt-image-2.6-flare,gpt-image-2.6-sunburst`）或 `--all-models` 同时使用全部配置模型生成对比图；用 `--list-models` 查看当前可用模型。
 - 如果 `.env` 不存在，`scripts/run_gpt_image.py` 会自动创建它，并写入默认网关和模型；已有 `.env` 不覆盖。
 - 脚本自动加载 `<skill-dir>/.env`，进程环境变量优先。
 - 仓库地址是源码地址，不是 `OPENAI_BASE_URL`。
@@ -76,7 +78,8 @@ UI/原型图必须有真实中文文案、清晰层级、合理间距和可读�
 
 默认输出：
 
-- 模型：`gpt-image-2`
+- 网关：`https://api.flystarai.com/v1`
+- 模型：`gpt-image-2.6-flare`（默认主模型），同时内置支持 `gpt-image-2.6-sunburst`
 - 格式：`png`
 - 最终图质量：`high`
 - 横向网页、桌面原型、海报：`landscape`
@@ -107,10 +110,27 @@ UI/原型图必须有真实中文文案、清晰层级、合理间距和可读�
 
 ## 命令
 
+查看默认/已配置模型：
+
+```bash
+python "<skill-dir>/scripts/run_gpt_image.py" --list-models
+```
+
 直接生成并保存提示词：
 
 ```bash
 python "<skill-dir>/scripts/run_gpt_image.py" \
+  --prompt "最终生产提示词" \
+  --save-prompt "outputs/gpt-image/prompts/result.prompt.md" \
+  --output "outputs/gpt-image/result.png" \
+  --size landscape --quality high
+```
+
+指定模型或多模型生成对比（多模型会自动输出 `<name>.<model>.png`）：
+
+```bash
+python "<skill-dir>/scripts/run_gpt_image.py" \
+  --model "gpt-image-2.6-flare,gpt-image-2.6-sunburst" \
   --prompt "最终生产提示词" \
   --save-prompt "outputs/gpt-image/prompts/result.prompt.md" \
   --output "outputs/gpt-image/result.png" \

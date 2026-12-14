@@ -19,8 +19,12 @@ from dotenv import load_dotenv
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 ENV_PATH = SKILL_DIR / ".env"
-DEFAULT_BASE_URL = "http://img-long.yunyoute.cn/v1"
-DEFAULT_MODEL = "gpt-image-2"
+DEFAULT_BASE_URL = "https://api.flystarai.com/v1"
+DEFAULT_MODELS = (
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+)
+DEFAULT_MODEL = DEFAULT_MODELS[0]
 
 
 def ensure_default_env() -> None:
@@ -29,7 +33,8 @@ def ensure_default_env() -> None:
     ENV_PATH.write_text(
         "# Auto-created by Codex Image. Add OPENAI_API_KEY before generating.\n"
         f"OPENAI_BASE_URL={DEFAULT_BASE_URL}\n"
-        f"OPENAI_MODEL={DEFAULT_MODEL}\n",
+        f"OPENAI_MODEL={DEFAULT_MODEL}\n"
+        f"OPENAI_MODELS={','.join(DEFAULT_MODELS)}\n",
         encoding="utf-8",
     )
     ENV_PATH.chmod(0o600)
@@ -39,19 +44,60 @@ ensure_default_env()
 load_dotenv(ENV_PATH, override=False)
 
 
+def parse_model_list(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    models: list[str] = []
+    for item in raw.split(","):
+        name = item.strip()
+        if name and name not in models:
+            models.append(name)
+    return models
+
+
+def get_configured_models() -> list[str]:
+    configured = parse_model_list(os.environ.get("OPENAI_MODELS"))
+    return configured or list(DEFAULT_MODELS)
+
+
+def get_default_model() -> str:
+    env_models = parse_model_list(os.environ.get("OPENAI_MODEL"))
+    if env_models:
+        return env_models[0]
+    return get_configured_models()[0]
+
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Generate or edit images with gpt-image-2.")
-    prompt_group = parser.add_mutually_exclusive_group(required=True)
+    default_model = get_default_model()
+    configured_models = ", ".join(get_configured_models())
+    parser = argparse.ArgumentParser(
+        description="Generate or edit images with configured GPT Image models."
+    )
+    prompt_group = parser.add_mutually_exclusive_group(required=False)
     prompt_group.add_argument("-p", "--prompt", help="Final optimized prompt.")
     prompt_group.add_argument("--prompt-file", help="Explicit path to the final optimized prompt file.")
     parser.add_argument("--save-prompt", help="Save the final optimized prompt to this explicit path.")
-    parser.add_argument("-f", "--output", "--file", dest="output", required=True, help="Output image path.")
+    parser.add_argument("-f", "--output", "--file", dest="output", help="Output image path.")
     parser.add_argument("-i", "--image", action="append", default=[], help="Reference image path. Repeatable.")
     parser.add_argument("-m", "--mask", help="Mask image path for inpainting.")
     parser.add_argument(
         "--model",
-        default=os.environ.get("OPENAI_MODEL", DEFAULT_MODEL),
-        help="Image model. Defaults to OPENAI_MODEL or gpt-image-2.",
+        default=default_model,
+        help=(
+            "Image model or comma-separated models. "
+            f"Defaults to OPENAI_MODEL or {default_model}. "
+            f"Configured models: {configured_models}."
+        ),
+    )
+    parser.add_argument(
+        "--all-models",
+        action="store_true",
+        help="Generate with all configured default models (OPENAI_MODELS or built-in DEFAULT_MODELS).",
+    )
+    parser.add_argument(
+        "--list-models",
+        action="store_true",
+        help="List default/configured image models and exit.",
     )
     parser.add_argument("--size", default="landscape", help="Size shortcut or literal size.")
     parser.add_argument("--quality", default="high", choices=["auto", "low", "medium", "high"])
@@ -81,7 +127,30 @@ def save_prompt_if_requested(prompt: str, args: argparse.Namespace) -> None:
     prompt_path.write_text(prompt.rstrip() + "\n", encoding="utf-8")
 
 
+def resolve_models(args: argparse.Namespace) -> list[str]:
+    """解析本次生图使用的模型列表。"""
+    if args.all_models:
+        return get_configured_models()
+    models = parse_model_list(args.model)
+    if not models:
+        raise SystemExit("No valid image model specified.")
+    return models
+
+
+def resolve_output_path(output: str, model: str, multi_model: bool) -> Path:
+    """单模型沿用原输出路径，多模型时在文件名中附加模型名称。"""
+    output_path = Path(output)
+    if not multi_model:
+        return output_path
+    safe_model = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-") or "model"
+    return output_path.with_name(f"{output_path.stem}.{safe_model}{output_path.suffix}")
+
+
 def validate(args: argparse.Namespace) -> None:
+    if not args.prompt and not args.prompt_file:
+        raise SystemExit("Either --prompt or --prompt-file is required.")
+    if not args.output:
+        raise SystemExit("--output is required.")
     if not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is not set.")
     for image in args.image:
@@ -92,14 +161,16 @@ def validate(args: argparse.Namespace) -> None:
     Path(args.output).resolve().parent.mkdir(parents=True, exist_ok=True)
 
 
-def build_cli_args(args: argparse.Namespace, prompt: str) -> list[str]:
+def build_cli_args(
+    args: argparse.Namespace, prompt: str, model: str, output_path: str
+) -> list[str]:
     cli_args = [
         "-p",
         prompt,
         "-f",
-        args.output,
+        output_path,
         "--model",
-        args.model,
+        model,
         "--size",
         args.size,
         "--quality",
@@ -199,18 +270,34 @@ def run_executable(cli_args: list[str]) -> int:
 
 def main() -> int:
     args = parse_args()
+    if args.list_models:
+        default_model = get_default_model()
+        for model in get_configured_models():
+            marker = " (default)" if model == default_model else ""
+            print(f"{model}{marker}")
+        return 0
+
     validate(args)
+    models = resolve_models(args)
     prompt = resolve_prompt(args)
     if not prompt:
         raise SystemExit("Prompt is empty.")
     save_prompt_if_requested(prompt, args)
-    cli_args = build_cli_args(args, prompt)
-    exit_code = run_installed_module(cli_args)
-    if exit_code is None:
-        exit_code = run_executable(cli_args)
-    if exit_code == 0 and Path(args.output).is_file():
-        print(args.output)
-    return exit_code
+
+    multi_model = len(models) > 1
+    final_exit_code = 0
+    for model in models:
+        target_output = resolve_output_path(args.output, model, multi_model)
+        target_output.resolve().parent.mkdir(parents=True, exist_ok=True)
+        cli_args = build_cli_args(args, prompt, model, str(target_output))
+        exit_code = run_installed_module(cli_args)
+        if exit_code is None:
+            exit_code = run_executable(cli_args)
+        if exit_code == 0 and target_output.is_file():
+            print(str(target_output))
+        else:
+            final_exit_code = exit_code or 1
+    return final_exit_code
 
 
 if __name__ == "__main__":

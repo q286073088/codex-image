@@ -1,6 +1,6 @@
 # Codex Image
 
-Codex Image 是一个用于图片生成和编辑的 Codex skill。它会先把自然语言需求整理成生产提示词，再通过本地 API 调用 GPT Image 2，支持文生图、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的编辑。
+Codex Image 是一个用于图片生成和编辑的 Codex skill。它会先把自然语言需求整理成生产提示词，再通过本地 API 调用 GPT Image 2.6 系列模型（默认支持 `gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`），支持文生图、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的编辑。
 
 项目仓库：[q286073088/codex-image](https://github.com/q286073088/codex-image.git)
 
@@ -42,15 +42,26 @@ python3 -m playwright install chromium
 
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
-OPENAI_BASE_URL=http://img-long.yunyoute.cn/v1
-OPENAI_MODEL=gpt-image-2
+OPENAI_BASE_URL=https://api.flystarai.com/v1
+OPENAI_MODEL=gpt-image-2.6-flare
+OPENAI_MODELS=gpt-image-2.6-flare,gpt-image-2.6-sunburst
 ```
+
+- `OPENAI_BASE_URL`：默认生图网关地址为 `https://api.flystarai.com/v1`。
+- `OPENAI_MODEL`：默认主模型，未设置时取 `OPENAI_MODELS` 的第一个模型（默认为 `gpt-image-2.6-flare`）。
+- `OPENAI_MODELS`：默认支持的图片模型列表（英文逗号分隔），内置支持 `gpt-image-2.6-flare` 和 `gpt-image-2.6-sunburst`，也可按需增删。
 
 首次运行 `scripts/run_gpt_image.py` 时，如果 `.env` 不存在，脚本会自动创建它，并写入默认网关和模型；已有 `.env` 不会被覆盖。`OPENAI_API_KEY` 仍需手动填写。
 
-脚本会自动加载 skill 根目录的 `.env`，但进程环境变量优先级更高。当前版本按部署要求包含本地 `.env`；由于仓库公开，提交其中的 API Key 会暴露密钥，请仅在明确接受该风险时使用。
+脚本会自动加载 skill 根目录的 `.env`，但进程环境变量优先级更高。`.gitignore` 已忽略 `.env`，请勿将包含真实 `OPENAI_API_KEY` 的 `.env` 提交到公开仓库。
 
 ## 使用
+
+### 查看默认/已配置的模型
+
+```bash
+python scripts/run_gpt_image.py --list-models
+```
 
 ### 文生图
 
@@ -58,6 +69,28 @@ OPENAI_MODEL=gpt-image-2
 python scripts/run_gpt_image.py \
   --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
   --save-prompt outputs/gpt-image/prompts/home.prompt.md \
+  --output outputs/gpt-image/home.png \
+  --size landscape --quality high
+```
+
+### 指定模型或多模型生成
+
+指定单个模型：
+
+```bash
+python scripts/run_gpt_image.py \
+  --model gpt-image-2.6-sunburst \
+  --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
+  --output outputs/gpt-image/home.png \
+  --size landscape --quality high
+```
+
+同时使用多个模型生成对比（传逗号分隔的 `--model` 或 `--all-models`），脚本会在输出文件名中自动附加模型名（如 `home.gpt-image-2.6-flare.png`、`home.gpt-image-2.6-sunburst.png`）：
+
+```bash
+python scripts/run_gpt_image.py \
+  --all-models \
+  --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
   --output outputs/gpt-image/home.png \
   --size landscape --quality high
 ```
@@ -120,7 +153,8 @@ python scripts/slice_image_prototype.py \
 
 ## 默认约定
 
-- 模型：`gpt-image-2`
+- 默认网关：`https://api.flystarai.com/v1`
+- 默认支持模型：`gpt-image-2.6-flare`（默认主模型）、`gpt-image-2.6-sunburst`
 - 默认格式：`png`
 - 最终图片质量：`high`
 - 横向网页、桌面原型、横版海报使用 `landscape`
