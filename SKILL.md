@@ -22,13 +22,16 @@ description: "用于图片生成、参考图编辑、局部重绘、UI/原型图
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
 OPENAI_BASE_URL=https://api.flystarai.com/v1
-OPENAI_MODEL=gpt-image-2.6-flare
 OPENAI_MODELS=gpt-image-2.6-flare,gpt-image-2.6-sunburst
+# 可选：强制固定所有任务使用的模型
+# OPENAI_MODEL=gpt-image-2.6-flare
 ```
 
 - `OPENAI_API_KEY` 必填；默认 API 网关为 `https://api.flystarai.com/v1`。
-- 默认支持多个图片模型：`gpt-image-2.6-flare`（默认主模型）、`gpt-image-2.6-sunburst`。
-- 可通过 `OPENAI_MODEL` 或命令行 `--model` 指定单个模型，也可传逗号分隔的多模型（如 `--model gpt-image-2.6-flare,gpt-image-2.6-sunburst`）或 `--all-models` 同时使用全部配置模型生成对比图；用 `--list-models` 查看当前可用模型。
+- 默认支持多个图片模型：`gpt-image-2.6-flare` 与 `gpt-image-2.6-sunburst`，调用时按场景选择其中一个：
+  - **文生图（生成新图）**：推荐使用 `gpt-image-2.6-flare`。
+  - **参考图编辑 / 局部重绘（编辑）**：推荐使用 `gpt-image-2.6-sunburst`。
+- 可通过 `--model` 显式指定模型；未传 `--model` 且未设置 `OPENAI_MODEL` 时，脚本会根据是否传入 `--image` / `--mask` 自动选用 `gpt-image-2.6-sunburst`（编辑）或 `gpt-image-2.6-flare`（生成）。可用 `--list-models` 查看支持列表。
 - 如果 `.env` 不存在，`scripts/run_gpt_image.py` 会自动创建它，并写入默认网关和模型；已有 `.env` 不覆盖。
 - 脚本自动加载 `<skill-dir>/.env`，进程环境变量优先。
 - 仓库地址是源码地址，不是 `OPENAI_BASE_URL`。
@@ -79,7 +82,7 @@ UI/原型图必须有真实中文文案、清晰层级、合理间距和可读�
 默认输出：
 
 - 网关：`https://api.flystarai.com/v1`
-- 模型：`gpt-image-2.6-flare`（默认主模型），同时内置支持 `gpt-image-2.6-sunburst`
+- 模型：生成推荐 `gpt-image-2.6-flare`，编辑推荐 `gpt-image-2.6-sunburst`（每次按任务选择其中一个）
 - 格式：`png`
 - 最终图质量：`high`
 - 横向网页、桌面原型、海报：`landscape`
@@ -116,21 +119,11 @@ UI/原型图必须有真实中文文案、清晰层级、合理间距和可读�
 python "<skill-dir>/scripts/run_gpt_image.py" --list-models
 ```
 
-直接生成并保存提示词：
+直接生成并保存提示词（文生图推荐 `gpt-image-2.6-flare`）：
 
 ```bash
 python "<skill-dir>/scripts/run_gpt_image.py" \
-  --prompt "最终生产提示词" \
-  --save-prompt "outputs/gpt-image/prompts/result.prompt.md" \
-  --output "outputs/gpt-image/result.png" \
-  --size landscape --quality high
-```
-
-指定模型或多模型生成对比（多模型会自动输出 `<name>.<model>.png`）：
-
-```bash
-python "<skill-dir>/scripts/run_gpt_image.py" \
-  --model "gpt-image-2.6-flare,gpt-image-2.6-sunburst" \
+  --model gpt-image-2.6-flare \
   --prompt "最终生产提示词" \
   --save-prompt "outputs/gpt-image/prompts/result.prompt.md" \
   --output "outputs/gpt-image/result.png" \
@@ -141,27 +134,30 @@ python "<skill-dir>/scripts/run_gpt_image.py" \
 
 ```bash
 python "<skill-dir>/scripts/run_gpt_image.py" \
+  --model gpt-image-2.6-flare \
   --prompt-file "outputs/gpt-image/prompts/result.prompt.md" \
   --output "outputs/gpt-image/result.png" \
   --size landscape --quality high
 ```
 
-参考图编辑：
+参考图编辑（编辑推荐 `gpt-image-2.6-sunburst`）：
 
 ```bash
 python "<skill-dir>/scripts/run_gpt_image.py" \
+  --model gpt-image-2.6-sunburst \
   --prompt-file "outputs/gpt-image/prompts/edit.prompt.md" \
   --output "outputs/gpt-image/edit.png" \
   --image "input.png" --size landscape --quality high
 ```
 
-局部重绘：
+局部重绘（编辑推荐 `gpt-image-2.6-sunburst`）：
 
 ```bash
 python "<skill-dir>/scripts/make_mask.py" \
   --image "input.png" --output "mask.png" --rect x,y,w,h
 
 python "<skill-dir>/scripts/run_gpt_image.py" \
+  --model gpt-image-2.6-sunburst \
   --prompt-file "outputs/gpt-image/prompts/inpaint.prompt.md" \
   --output "outputs/gpt-image/inpaint.png" \
   --image "input.png" --mask "mask.png" --size landscape --quality high

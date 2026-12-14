@@ -43,13 +43,16 @@ python3 -m playwright install chromium
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key
 OPENAI_BASE_URL=https://api.flystarai.com/v1
-OPENAI_MODEL=gpt-image-2.6-flare
 OPENAI_MODELS=gpt-image-2.6-flare,gpt-image-2.6-sunburst
+# 可选：强制固定所有任务使用的模型
+# OPENAI_MODEL=gpt-image-2.6-flare
 ```
 
 - `OPENAI_BASE_URL`：默认生图网关地址为 `https://api.flystarai.com/v1`。
-- `OPENAI_MODEL`：默认主模型，未设置时取 `OPENAI_MODELS` 的第一个模型（默认为 `gpt-image-2.6-flare`）。
-- `OPENAI_MODELS`：默认支持的图片模型列表（英文逗号分隔），内置支持 `gpt-image-2.6-flare` 和 `gpt-image-2.6-sunburst`，也可按需增删。
+- `OPENAI_MODELS`：默认支持的图片模型列表（英文逗号分隔），内置支持 `gpt-image-2.6-flare` 和 `gpt-image-2.6-sunburst`，调用时按任务选择其中一个：
+  - **文生图（生成）**：推荐 `gpt-image-2.6-flare`
+  - **参考图编辑 / 局部重绘（编辑）**：推荐 `gpt-image-2.6-sunburst`
+- `OPENAI_MODEL`（可选）：如果设置，则所有任务强制使用该模型；不设置时，未传 `--model` 会按是否包含 `--image` / `--mask` 自动选用 `gpt-image-2.6-sunburst`（编辑）或 `gpt-image-2.6-flare`（生成）。
 
 首次运行 `scripts/run_gpt_image.py` 时，如果 `.env` 不存在，脚本会自动创建它，并写入默认网关和模型；已有 `.env` 不会被覆盖。`OPENAI_API_KEY` 仍需手动填写。
 
@@ -63,42 +66,22 @@ OPENAI_MODELS=gpt-image-2.6-flare,gpt-image-2.6-sunburst
 python scripts/run_gpt_image.py --list-models
 ```
 
-### 文生图
+### 文生图（推荐 `gpt-image-2.6-flare`）
 
 ```bash
 python scripts/run_gpt_image.py \
+  --model gpt-image-2.6-flare \
   --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
   --save-prompt outputs/gpt-image/prompts/home.prompt.md \
   --output outputs/gpt-image/home.png \
   --size landscape --quality high
 ```
 
-### 指定模型或多模型生成
-
-指定单个模型：
+### 参考图编辑（推荐 `gpt-image-2.6-sunburst`）
 
 ```bash
 python scripts/run_gpt_image.py \
   --model gpt-image-2.6-sunburst \
-  --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
-  --output outputs/gpt-image/home.png \
-  --size landscape --quality high
-```
-
-同时使用多个模型生成对比（传逗号分隔的 `--model` 或 `--all-models`），脚本会在输出文件名中自动附加模型名（如 `home.gpt-image-2.6-flare.png`、`home.gpt-image-2.6-sunburst.png`）：
-
-```bash
-python scripts/run_gpt_image.py \
-  --all-models \
-  --prompt "一张高保真的中文电商首页原型图，桌面端横向布局，清晰导航和商品卡片" \
-  --output outputs/gpt-image/home.png \
-  --size landscape --quality high
-```
-
-### 参考图编辑
-
-```bash
-python scripts/run_gpt_image.py \
   --prompt-file outputs/gpt-image/prompts/edit.prompt.md \
   --output outputs/gpt-image/edit.png \
   --image input.png \
@@ -107,7 +90,7 @@ python scripts/run_gpt_image.py \
 
 修改请求默认保留未指定区域。提示词中应明确写出需要修改和必须保留的内容。
 
-### 局部重绘
+### 局部重绘（推荐 `gpt-image-2.6-sunburst`）
 
 先创建 mask，再执行编辑：
 
@@ -118,6 +101,7 @@ python scripts/make_mask.py \
   --rect x,y,width,height
 
 python scripts/run_gpt_image.py \
+  --model gpt-image-2.6-sunburst \
   --prompt-file outputs/gpt-image/prompts/inpaint.prompt.md \
   --output outputs/gpt-image/inpaint.png \
   --image input.png \
@@ -154,7 +138,7 @@ python scripts/slice_image_prototype.py \
 ## 默认约定
 
 - 默认网关：`https://api.flystarai.com/v1`
-- 默认支持模型：`gpt-image-2.6-flare`（默认主模型）、`gpt-image-2.6-sunburst`
+- 默认支持模型：`gpt-image-2.6-flare`（推荐文生图）、`gpt-image-2.6-sunburst`（推荐编辑/重绘）
 - 默认格式：`png`
 - 最终图片质量：`high`
 - 横向网页、桌面原型、横版海报使用 `landscape`
