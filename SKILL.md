@@ -91,7 +91,7 @@ UI/原型图必须有真实中文文案、清晰层级、合理间距和可读�
 
 完成后报告：图片路径、prompt 路径、模型、尺寸、质量，以及文生图或编辑模式。HTML/画布任务默认交付 PNG，不自动修改原 HTML。
 
-只使用本技能的本地 API wrapper 和已安装的 `gpt-image-cli` 后端；本项目源码以 `q286073088/codex-image` 仓库为准。不要调用宿主环境自带的生图工具，也不要为单次任务另写 OpenAI 生图脚本。
+只使用本技能内置的 `scripts/run_gpt_image.py`（直接通过 `openai` SDK 调用兼容 API）；本项目源码以 `q286073088/codex-image` 仓库为准，不依赖任何第三方 skill 或外部 `gpt-image-cli` 后端。不要调用宿主环境自带的生图工具，也不要为单次任务另写 OpenAI 生图脚本。
 
 ## 场景差异
 

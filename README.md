@@ -29,12 +29,7 @@ python3 -m pip install python-dotenv openai pillow numpy playwright
 python3 -m playwright install chromium
 ```
 
-生图还需要可用的 `gpt-image` CLI 后端。`scripts/run_gpt_image.py` 支持以下任一方式：
-
-- Python 中可导入 `gpt_image_cli` 模块；
-- 系统 PATH 中存在 `gpt-image` 可执行文件。
-
-请按你使用的后端发行方式安装该 CLI，并确保它能在当前 Python 或 shell 环境中运行。
+> `scripts/run_gpt_image.py` 已内置完整的 OpenAI 兼容图片 API 调用逻辑（直接使用 `openai` Python SDK），**无需安装任何第三方 skill 或额外的 `gpt-image` CLI 后端**。如果不需要 HTML 原型切图功能，也可以省略 `playwright`。
 
 ### 3. 配置 API
 
