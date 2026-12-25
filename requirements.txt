@@ -1,5 +1,5 @@
-python-dotenv>=1.0
-openai>=1.55
+# Optional dependencies for mask creation and prototype slicing scripts.
+# Core text-to-image and image editing (scripts/run_gpt_image.py) uses Python stdlib only.
 pillow
 numpy
 opencv-python-headless

@@ -22,14 +22,18 @@ git pull origin main
 
 重启 Codex 后，skill 会以 `$codex-image` 的名称被发现。
 
-### 2. 安装 Python 依赖
+### 2. 安装 Python 依赖（按需）
+
+基础文生图和参考图编辑（`scripts/run_gpt_image.py`）**仅使用 Python 3 标准库，零外部依赖**，无需安装 `openai` 等第三方 SDK。
+
+如需使用局部重绘 mask 生成（`make_mask.py`）或 HTML/大型画布切图（`slice_*.py`），再安装对应辅助依赖：
 
 ```bash
 python3 -m pip install -r requirements.txt
 python3 -m playwright install chromium
 ```
 
-> `scripts/run_gpt_image.py` 已内置完整的 OpenAI 兼容图片 API 调用逻辑（直接使用 `openai` Python SDK），**无需安装任何第三方 skill 或额外的 `gpt-image` CLI 后端**。如果不需要 HTML 原型切图功能，也可以省略 `playwright` 及 Chromium 安装。
+> 本仓库完全自包含，**无需安装任何第三方 skill、外部 `openai` SDK 或 `gpt-image` CLI 后端**。如果不需要 HTML 原型切图功能，可省略 `playwright` 及 Chromium 安装。
 
 ### 3. 配置 API
 
