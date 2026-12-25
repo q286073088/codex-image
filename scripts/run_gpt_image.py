@@ -153,13 +153,20 @@ def resolve_model(args: argparse.Namespace) -> str:
     return DEFAULT_EDIT_MODEL if is_edit else DEFAULT_GENERATE_MODEL
 
 
+PLACEHOLDER_KEYS = {"", "xxxxx", "your-api-key", "your_api_key", "你的生图 api key"}
+
+
 def validate(args: argparse.Namespace) -> None:
     if not args.prompt and not args.prompt_file:
         raise SystemExit("Either --prompt or --prompt-file is required.")
     if not args.output:
         raise SystemExit("--output is required.")
-    if not os.environ.get("OPENAI_API_KEY"):
-        raise SystemExit("OPENAI_API_KEY is not set.")
+    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if not api_key or api_key.lower() in PLACEHOLDER_KEYS:
+        raise SystemExit(
+            "OPENAI_API_KEY is missing or still set to a placeholder. "
+            "Please configure a real API key in .env or environment variables."
+        )
     if args.mask and not args.image:
         raise SystemExit("--mask requires at least one --image.")
     for image in args.image:
@@ -205,7 +212,7 @@ def create_client() -> OpenAI:
         base_url = os.environ["OPENAI_BASE_URL"].strip() or None
     else:
         base_url = DEFAULT_BASE_URL
-    return OpenAI(api_key=api_key, base_url=base_url)
+    return OpenAI(api_key=api_key, base_url=base_url, timeout=300.0)
 
 
 def call_image_api(client: OpenAI, args: argparse.Namespace, prompt: str, model: str) -> Any:
@@ -272,7 +279,8 @@ def write_outputs(response: Any, output: str) -> list[Path]:
         if b64:
             raw = base64.b64decode(b64)
         elif url:
-            with urllib.request.urlopen(url, timeout=300) as resp:
+            req = urllib.request.Request(url, headers={"User-Agent": "codex-image/1.0"})
+            with urllib.request.urlopen(req, timeout=300) as resp:
                 raw = resp.read()
         else:
             raise RuntimeError(f"Response item {index} contains neither b64_json nor url.")

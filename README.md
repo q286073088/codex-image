@@ -1,6 +1,6 @@
 # Codex Image
 
-Codex Image 是一个用于图片生成和编辑的 Codex skill。它会先把自然语言需求整理成生产提示词，再通过本地 API 调用 GPT Image 2.6 系列模型（默认支持 `gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`），支持文生图、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的编辑。
+Codex Image 是一个用于图片生成和编辑的 Codex skill。它会先把自然语言需求整理成生产提示词，再通过配置的 OpenAI 兼容 API 网关调用 GPT Image 2.6 系列模型（默认支持 `gpt-image-2.6-flare`、`gpt-image-2.6-sunburst`），支持文生图、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的编辑。
 
 项目仓库：[q286073088/codex-image](https://github.com/q286073088/codex-image.git)
 
@@ -25,15 +25,21 @@ git pull origin main
 ### 2. 安装 Python 依赖
 
 ```bash
-python3 -m pip install python-dotenv openai pillow numpy playwright
+python3 -m pip install -r requirements.txt
 python3 -m playwright install chromium
 ```
 
-> `scripts/run_gpt_image.py` 已内置完整的 OpenAI 兼容图片 API 调用逻辑（直接使用 `openai` Python SDK），**无需安装任何第三方 skill 或额外的 `gpt-image` CLI 后端**。如果不需要 HTML 原型切图功能，也可以省略 `playwright`。
+> `scripts/run_gpt_image.py` 已内置完整的 OpenAI 兼容图片 API 调用逻辑（直接使用 `openai` Python SDK），**无需安装任何第三方 skill 或额外的 `gpt-image` CLI 后端**。如果不需要 HTML 原型切图功能，也可以省略 `playwright` 及 Chromium 安装。
 
 ### 3. 配置 API
 
-在 skill 根目录创建 `.env`：
+在 skill 根目录复制 `.env.example` 为 `.env`（或手动创建 `.env`）：
+
+```bash
+cp .env.example .env
+```
+
+`.env` 内容示例：
 
 ```dotenv
 OPENAI_API_KEY=你的生图 API Key

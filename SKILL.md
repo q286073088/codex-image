@@ -1,6 +1,6 @@
 ---
 name: codex-image
-description: "用于图片生成、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的图片编辑。先把需求整理成生产提示词，再通过本地 API 使用 GPT Image 2.6 系列模型（如 gpt-image-2.6-flare、gpt-image-2.6-sunburst）完成并交付可验证的图片结果。"
+description: "用于图片生成、参考图编辑、局部重绘、UI/原型图、海报，以及 HTML 或大型原型画布切图后的图片编辑。先把需求整理成生产提示词，再通过配置的 OpenAI 兼容 API 网关使用 GPT Image 2.6 系列模型（如 gpt-image-2.6-flare、gpt-image-2.6-sunburst）完成并交付可验证的图片结果。"
 ---
 
 # Codex Image
@@ -185,7 +185,7 @@ python "<skill-dir>/scripts/slice_image_prototype.py" \
 
 ## 生成前检查
 
-- 确认 `OPENAI_API_KEY` 已设置，但不要打印值。
+- 确认 `OPENAI_API_KEY` 已设置且不是占位符（如 `xxxxx`），但不要打印值。
 - 使用网关时确认 `OPENAI_BASE_URL` 正确。
 - 使用 `--prompt-file` 时确认该文件存在且内容非空。
 - 编辑时确认所有 `--image` 和 `--mask` 路径存在。
